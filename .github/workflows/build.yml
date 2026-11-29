@@ -1,4 +1,4 @@
-name: Build OrangeFox Recovery (taoyao)
+name: Build Bootable Recovery (taoyao)
 
 on:
   workflow_dispatch:
@@ -7,25 +7,60 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Build OrangeFox
-        uses: UWU-TEAM/UWU-OrangeFox-Builder@main
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          FOX_SYNC_BRANCH: "12.1"
-          USER_NAME: "Builder"
-          USER_EMAIL: "builder@github.com"
-          DEVICE_TREE: "https://github.com"
-          DEVICE_TREE_BRANCH: "twrp-12.1"
-          DEVICE_PATH: "device/xiaomi/taoyao"
-          DEVICE_NAME: "taoyao"
-          BUILD_TARGET: "recovery"
+      - name: 1. Disk joyini tozalash (25GB+ joy ochish)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h
 
-      - name: Tayyor fayllarni saqlash (Artifact)
+      - name: 2. Kompilatsiya paketlarini o'rnatish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y repo git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev liblz4-tool
+
+      - name: 3. Git sozlamalari
+        run: |
+          git config --global user.name "Builder"
+          git config --global user.email "builder@github.com"
+          git config --global color.ui false
+
+      - name: 4. Minimal Recovery manbalarini yuklash (GitHub)
+        run: |
+          mkdir -p ~/recovery
+          cd ~/recovery
+          repo init --depth=1 -u https://github.com -b twrp-12.1
+          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+
+      - name: 5. Xiaomi 12 Lite (taoyao) Device Tree yuklash va Bootable Recovery uchun moslash
+        run: |
+          git clone https://github.com -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
+          cd ~/recovery/device/xiaomi/taoyao
+          # Agar BoardConfig.mk da alohida recovery.img o'chirilgan bo'lsa, uni yoqish
+          sed -i 's/BOARD_USES_RECOVERY_AS_BOOT := true/# BOARD_USES_RECOVERY_AS_BOOT := true/g' BoardConfig.mk
+          if ! grep -q "BOARD_RECOVERYIMAGE_PARTITION_SIZE" BoardConfig.mk; then
+            echo "BOARD_RECOVERYIMAGE_PARTITION_SIZE := 100663296" >> BoardConfig.mk
+          fi
+
+      - name: 6. Bootable recovery.img kompilatsiyasi
+        run: |
+          cd ~/recovery
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          lunch twrp_taoyao-eng
+          mka adbd recoveryimage
+
+      - name: 7. Tayyor recovery.img ni maksimal ZIP ga siqish (MB tejash)
+        run: |
+          mkdir -p ~/compressed
+          IMG_FILE=$(find ~/recovery/out/target/product/taoyao/ -maxdepth 1 -name "recovery.img" | head -n 1)
+          echo "Topilgan fayl: $IMG_FILE"
+          ls -lh "$IMG_FILE"
+          zip -9 -j ~/compressed/TWRP-taoyao-bootable.zip "$IMG_FILE"
+          ls -lh ~/compressed/
+
+      - name: 8. Tayyor siqilgan ZIP faylni saqlash (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: OrangeFox-taoyao-build
-          path: |
-            **/out/target/product/taoyao/OrangeFox*.zip
-            **/out/target/product/taoyao/recovery.img
-            **/out/target/product/taoyao/vendor_boot.img
+          name: Recovery-taoyao-bootable
+          path: ~/compressed/TWRP-taoyao-bootable.zip
+          compression-level: 9

@@ -9,6 +9,8 @@ jobs:
     steps:
       - name: Build OrangeFox
         uses: UWU-TEAM/UWU-OrangeFox-Builder@main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           FOX_SYNC_BRANCH: "12.1"
           USER_NAME: "Builder"

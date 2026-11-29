@@ -19,7 +19,7 @@ jobs:
           DEVICE_TREE_BRANCH: "twrp-12.1"
           DEVICE_PATH: "device/xiaomi/taoyao"
           DEVICE_NAME: "taoyao"
-          BUILD_TARGET: "vendorboot"
+          BUILD_TARGET: "recovery"
 
       - name: Tayyor fayllarni saqlash (Artifact)
         uses: actions/upload-artifact@v4
@@ -27,4 +27,5 @@ jobs:
           name: OrangeFox-taoyao-build
           path: |
             **/out/target/product/taoyao/OrangeFox*.zip
+            **/out/target/product/taoyao/recovery.img
             **/out/target/product/taoyao/vendor_boot.img

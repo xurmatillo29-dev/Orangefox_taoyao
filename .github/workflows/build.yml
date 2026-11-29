@@ -16,11 +16,7 @@ jobs:
       - name: Kerakli paketlar va Repo vositasini o'rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev
-          mkdir -p ~/bin
-          curl https://googleapis.com > ~/bin/repo
-          chmod a+x ~/bin/repo
-          echo "$HOME/bin" >> $GITHUB_PATH
+          sudo apt-get install -y repo git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev
 
       - name: Git sozlamalari (403 xatosini chetlab o'tish)
         run: |

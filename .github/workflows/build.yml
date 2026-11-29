@@ -29,15 +29,18 @@ jobs:
 
       - name: 4. TWRP manbalarini yuklash
         run: |
+          set -e
           mkdir -p ~/recovery
           cd ~/recovery
           GH="github.com"
           MANIFEST="minimal-manifest-twrp/platform_manifest_twrp_aosp"
-          repo init --depth=1 -u "https://${GH}/${MANIFEST}.git" -b twrp-12.1
+          echo "y" | repo init --depth=1 -u "https://${GH}/${MANIFEST}.git" -b twrp-12.1
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
+          ls -la ~/recovery/build/envsetup.sh
 
       - name: 5. Device Tree (taoyao) yuklash va 192MB sozlash
         run: |
+          set -e
           GH="github.com"
           DT="TeamWin/android_device_xiaomi_taoyao"
           git clone "https://${GH}/${DT}.git" -b android-12.1 ~/recovery/device/xiaomi/taoyao
@@ -49,6 +52,7 @@ jobs:
 
       - name: 6. 192MB Bootable Recovery kompilatsiyasi
         run: |
+          set -e
           cd ~/recovery
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -57,6 +61,7 @@ jobs:
 
       - name: 7. Tayyor 192MB faylni ZIP ga siqish
         run: |
+          set -e
           mkdir -p ~/compressed
           IMG_FILE=$(find ~/recovery/out/target/product/taoyao/ -maxdepth 1 -name "boot.img" | head -n 1)
           ls -lh "$IMG_FILE"

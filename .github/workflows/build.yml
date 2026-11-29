@@ -13,23 +13,28 @@ jobs:
           sudo docker image prune --all --force
           df -h
 
-      - name: Kerakli paketlarni o'rnatish
+      - name: Kerakli paketlar va Repo vositasini o'rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio
+          sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev
+          mkdir -p ~/bin
+          curl https://googleapis.com > ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
 
-      - name: Git sozlamalari
+      - name: Git sozlamalari (403 xatosini chetlab o'tish)
         run: |
           git config --global user.name "Builder"
           git config --global user.email "builder@github.com"
+          git config --global http.userAgent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+          git config --global color.ui false
 
       - name: OrangeFox manbalarini yuklash (fox_12.1)
         run: |
           mkdir -p ~/fox_12.1
           cd ~/fox_12.1
-          git clone https://gitlab.com
-          cd sync
-          ./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
+          repo init --depth=1 -u https://gitlab.com -b fox_12.1
+          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
       - name: Xiaomi 12 Lite (taoyao) Device Tree yuklash
         run: |
@@ -38,10 +43,11 @@ jobs:
       - name: OrangeFox uchun Device Tree moslashtirish
         run: |
           cd ~/fox_12.1/device/xiaomi/taoyao
-          # TWRP bayroqlarini OrangeFox uchun moslash
-          sed -i 's/twrp_/fox_/g' AndroidProducts.mk omni_taoyao.mk 2>/dev/null || true
+          sed -i 's/twrp_/fox_/g' AndroidProducts.mk omni_taoyao.mk twrp_taoyao.mk 2>/dev/null || true
           mv omni_taoyao.mk fox_taoyao.mk 2>/dev/null || true
+          mv twrp_taoyao.mk fox_taoyao.mk 2>/dev/null || true
           sed -i 's/omni_taoyao/fox_taoyao/g' AndroidProducts.mk fox_taoyao.mk 2>/dev/null || true
+          sed -i 's/twrp_taoyao/fox_taoyao/g' AndroidProducts.mk fox_taoyao.mk 2>/dev/null || true
 
       - name: Kompilatsiyani boshlash (Build)
         run: |
@@ -63,4 +69,3 @@ jobs:
           path: |
             ~/fox_12.1/out/target/product/taoyao/OrangeFox*.zip
             ~/fox_12.1/out/target/product/taoyao/vendor_boot.img
-            

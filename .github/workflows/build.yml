@@ -13,10 +13,13 @@ jobs:
           sudo docker image prune --all --force
           df -h
 
-      - name: 2. Kompilatsiya paketlarini o'rnatish
+      - name: 2. Kompilatsiya paketlari va eng yangi Repo vositasini o'rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y repo git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev liblz4-tool
+          sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev liblz4-tool
+          sudo curl -fsSL "https://googlesource.com" | base64 -d | sudo tee /usr/local/bin/repo > /dev/null
+          sudo chmod a+x /usr/local/bin/repo
+          repo --version
 
       - name: 3. Git sozlamalari
         run: |
@@ -35,7 +38,6 @@ jobs:
         run: |
           git clone https://github.com -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
           cd ~/recovery/device/xiaomi/taoyao
-          # 192MB bootimage yaratish uchun sozlash
           sed -i '/BOARD_USES_RECOVERY_AS_BOOT/d' BoardConfig.mk
           sed -i '/BOARD_BOOTIMAGE_PARTITION_SIZE/d' BoardConfig.mk
           echo "BOARD_USES_RECOVERY_AS_BOOT := true" >> BoardConfig.mk

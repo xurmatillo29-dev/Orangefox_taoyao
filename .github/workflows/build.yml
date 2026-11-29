@@ -7,60 +7,22 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: Disk joyini tozalash
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force
-          df -h
+      - name: Build OrangeFox
+        uses: UWU-TEAM/UWU-OrangeFox-Builder@main
+        with:
+          FOX_SYNC_BRANCH: "12.1"
+          USER_NAME: "Builder"
+          USER_EMAIL: "builder@github.com"
+          DEVICE_TREE: "https://github.com"
+          DEVICE_TREE_BRANCH: "twrp-12.1"
+          DEVICE_PATH: "device/xiaomi/taoyao"
+          DEVICE_NAME: "taoyao"
+          BUILD_TARGET: "vendorboot"
 
-      - name: Kerakli paketlar va Repo vositasini o'rnatish
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y repo git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev
-
-      - name: Git sozlamalari
-        run: |
-          git config --global user.name "Builder"
-          git config --global user.email "builder@github.com"
-          git config --global color.ui false
-
-      - name: OrangeFox manbalarini yuklash (GitHub Mirror - fox_12.1)
-        run: |
-          mkdir -p ~/fox_12.1
-          cd ~/fox_12.1
-          repo init --depth=1 -u https://github.com -b fox_12.1
-          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
-
-      - name: Xiaomi 12 Lite (taoyao) Device Tree yuklash
-        run: |
-          git clone https://github.com -b twrp-12.1 ~/fox_12.1/device/xiaomi/taoyao
-
-      - name: OrangeFox uchun Device Tree moslashtirish
-        run: |
-          cd ~/fox_12.1/device/xiaomi/taoyao
-          sed -i 's/twrp_/fox_/g' AndroidProducts.mk omni_taoyao.mk twrp_taoyao.mk 2>/dev/null || true
-          mv omni_taoyao.mk fox_taoyao.mk 2>/dev/null || true
-          mv twrp_taoyao.mk fox_taoyao.mk 2>/dev/null || true
-          sed -i 's/omni_taoyao/fox_taoyao/g' AndroidProducts.mk fox_taoyao.mk 2>/dev/null || true
-          sed -i 's/twrp_taoyao/fox_taoyao/g' AndroidProducts.mk fox_taoyao.mk 2>/dev/null || true
-
-      - name: Kompilatsiyani boshlash (Build)
-        run: |
-          cd ~/fox_12.1
-          source build/envsetup.sh
-          export ALLOW_MISSING_DEPENDENCIES=true
-          export FOX_BUILD_DEVICE=taoyao
-          export OF_MAINTAINER="CustomBuilder"
-          export FOX_USE_TWRP_RECOVERY_IMAGE_BUILDER=1
-          export OF_VIRTUAL_AB_DEVICE=1
-          export OF_AB_DEVICE_WITH_RECOVERY_PARTITION=0
-          lunch fox_taoyao-eng
-          mka adbd vendorbootimage
-
-      - name: Tayyor fayllarni yuklab olish uchun saqlash (Artifact)
+      - name: Tayyor fayllarni saqlash (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: OrangeFox-taoyao-build
           path: |
-            ~/fox_12.1/out/target/product/taoyao/OrangeFox*.zip
-            ~/fox_12.1/out/target/product/taoyao/vendor_boot.img
+            **/out/target/product/taoyao/OrangeFox*.zip
+            **/out/target/product/taoyao/vendor_boot.img

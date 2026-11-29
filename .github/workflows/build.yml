@@ -40,7 +40,7 @@ jobs:
         run: |
           GH="github.com"
           DT="TeamWin/android_device_xiaomi_taoyao"
-          git clone "https://${GH}/${DT}.git" -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
+          git clone "https://${GH}/${DT}.git" -b android-12.1 ~/recovery/device/xiaomi/taoyao
           cd ~/recovery/device/xiaomi/taoyao
           sed -i '/BOARD_USES_RECOVERY_AS_BOOT/d' BoardConfig.mk
           sed -i '/BOARD_BOOTIMAGE_PARTITION_SIZE/d' BoardConfig.mk

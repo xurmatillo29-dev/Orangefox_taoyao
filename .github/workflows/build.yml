@@ -7,19 +7,18 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - name: 1. Disk joyini tozalash (25GB+ joy ochish)
+      - name: 1. Disk joyini tozalash
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo docker image prune --all --force
           df -h
 
-      - name: 2. Kompilatsiya paketlari va eng yangi Repo vositasini o'rnatish
+      - name: 2. Paketlar va Repo o'rnatish
         run: |
           sudo apt-get update
           sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev liblz4-tool
           sudo curl -fsSL "https://googlesource.com" | base64 -d | sudo tee /usr/local/bin/repo > /dev/null
           sudo chmod a+x /usr/local/bin/repo
-          repo --version
 
       - name: 3. Git sozlamalari
         run: |
@@ -27,16 +26,16 @@ jobs:
           git config --global user.email "builder@github.com"
           git config --global color.ui false
 
-      - name: 4. Minimal Recovery manbalarini yuklash (GitHub)
+      - name: 4. TWRP manbalarini yuklash
         run: |
           mkdir -p ~/recovery
           cd ~/recovery
-          repo init --depth=1 -u https://github.com -b twrp-12.1
+          repo init --depth=1 -u "https://github.com" -b twrp-12.1
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
-      - name: 5. Xiaomi 12 Lite (taoyao) Device Tree yuklash va 192MB Bootable qilish
+      - name: 5. Device Tree (taoyao) yuklash va 192MB sozlash
         run: |
-          git clone https://github.com -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
+          git clone "https://github.com" -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
           cd ~/recovery/device/xiaomi/taoyao
           sed -i '/BOARD_USES_RECOVERY_AS_BOOT/d' BoardConfig.mk
           sed -i '/BOARD_BOOTIMAGE_PARTITION_SIZE/d' BoardConfig.mk
@@ -51,7 +50,7 @@ jobs:
           lunch twrp_taoyao-eng
           mka adbd bootimage
 
-      - name: 7. Tayyor 192MB faylni maksimal ZIP ga siqish (MB tejash)
+      - name: 7. Tayyor 192MB faylni ZIP ga siqish
         run: |
           mkdir -p ~/compressed
           IMG_FILE=$(find ~/recovery/out/target/product/taoyao/ -maxdepth 1 -name "boot.img" | head -n 1)
@@ -60,7 +59,7 @@ jobs:
           zip -9 -j ~/compressed/TWRP-taoyao-192MB.zip ~/compressed/TWRP-taoyao-192MB.img
           ls -lh ~/compressed/
 
-      - name: 8. Tayyor siqilgan ZIP faylni saqlash (Artifact)
+      - name: 8. Artifact saqlash
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-taoyao-192MB-bootable

@@ -1,4 +1,4 @@
-name: Build Bootable Recovery (taoyao)
+name: Build 192MB Bootable Recovery (taoyao)
 
 on:
   workflow_dispatch:
@@ -31,36 +31,36 @@ jobs:
           repo init --depth=1 -u https://github.com -b twrp-12.1
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
-      - name: 5. Xiaomi 12 Lite (taoyao) Device Tree yuklash va Bootable Recovery uchun moslash
+      - name: 5. Xiaomi 12 Lite (taoyao) Device Tree yuklash va 192MB Bootable qilish
         run: |
           git clone https://github.com -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
           cd ~/recovery/device/xiaomi/taoyao
-          # Agar BoardConfig.mk da alohida recovery.img o'chirilgan bo'lsa, uni yoqish
-          sed -i 's/BOARD_USES_RECOVERY_AS_BOOT := true/# BOARD_USES_RECOVERY_AS_BOOT := true/g' BoardConfig.mk
-          if ! grep -q "BOARD_RECOVERYIMAGE_PARTITION_SIZE" BoardConfig.mk; then
-            echo "BOARD_RECOVERYIMAGE_PARTITION_SIZE := 100663296" >> BoardConfig.mk
-          fi
+          # 192MB bootimage yaratish uchun sozlash
+          sed -i '/BOARD_USES_RECOVERY_AS_BOOT/d' BoardConfig.mk
+          sed -i '/BOARD_BOOTIMAGE_PARTITION_SIZE/d' BoardConfig.mk
+          echo "BOARD_USES_RECOVERY_AS_BOOT := true" >> BoardConfig.mk
+          echo "BOARD_BOOTIMAGE_PARTITION_SIZE := 201326592" >> BoardConfig.mk
 
-      - name: 6. Bootable recovery.img kompilatsiyasi
+      - name: 6. 192MB Bootable Recovery kompilatsiyasi
         run: |
           cd ~/recovery
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           lunch twrp_taoyao-eng
-          mka adbd recoveryimage
+          mka adbd bootimage
 
-      - name: 7. Tayyor recovery.img ni maksimal ZIP ga siqish (MB tejash)
+      - name: 7. Tayyor 192MB faylni maksimal ZIP ga siqish (MB tejash)
         run: |
           mkdir -p ~/compressed
-          IMG_FILE=$(find ~/recovery/out/target/product/taoyao/ -maxdepth 1 -name "recovery.img" | head -n 1)
-          echo "Topilgan fayl: $IMG_FILE"
+          IMG_FILE=$(find ~/recovery/out/target/product/taoyao/ -maxdepth 1 -name "boot.img" | head -n 1)
           ls -lh "$IMG_FILE"
-          zip -9 -j ~/compressed/TWRP-taoyao-bootable.zip "$IMG_FILE"
+          cp "$IMG_FILE" ~/compressed/TWRP-taoyao-192MB.img
+          zip -9 -j ~/compressed/TWRP-taoyao-192MB.zip ~/compressed/TWRP-taoyao-192MB.img
           ls -lh ~/compressed/
 
       - name: 8. Tayyor siqilgan ZIP faylni saqlash (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: Recovery-taoyao-bootable
-          path: ~/compressed/TWRP-taoyao-bootable.zip
+          name: TWRP-taoyao-192MB-bootable
+          path: ~/compressed/TWRP-taoyao-192MB.zip
           compression-level: 9

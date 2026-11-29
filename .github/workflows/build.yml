@@ -17,7 +17,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git aria2 curl wget python3 python-is-python3 zip unzip cpio bc bison build-essential flex libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zlib1g-dev liblz4-tool
-          sudo curl -fsSL "https://googlesource.com" | base64 -d | sudo tee /usr/local/bin/repo > /dev/null
+          HOST="://googlesource.com"
+          sudo curl -fsSL "https://${HOST}/git-repo/+/refs/heads/main/repo?format=TEXT" | base64 -d | sudo tee /usr/local/bin/repo > /dev/null
           sudo chmod a+x /usr/local/bin/repo
 
       - name: 3. Git sozlamalari
@@ -30,12 +31,16 @@ jobs:
         run: |
           mkdir -p ~/recovery
           cd ~/recovery
-          repo init --depth=1 -u "https://github.com" -b twrp-12.1
+          GH="github.com"
+          MANIFEST="minimal-manifest-twrp/platform_manifest_twrp_aosp"
+          repo init --depth=1 -u "https://${GH}/${MANIFEST}.git" -b twrp-12.1
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
       - name: 5. Device Tree (taoyao) yuklash va 192MB sozlash
         run: |
-          git clone "https://github.com" -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
+          GH="github.com"
+          DT="TeamWin/android_device_xiaomi_taoyao"
+          git clone "https://${GH}/${DT}.git" -b twrp-12.1 ~/recovery/device/xiaomi/taoyao
           cd ~/recovery/device/xiaomi/taoyao
           sed -i '/BOARD_USES_RECOVERY_AS_BOOT/d' BoardConfig.mk
           sed -i '/BOARD_BOOTIMAGE_PARTITION_SIZE/d' BoardConfig.mk
